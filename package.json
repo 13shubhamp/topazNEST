@@ -1,0 +1,44 @@
+{
+  "name": "topaznest",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:desktop": "echo 'Tauri desktop — configure in Phase 1 hardening' && exit 1",
+    "build:web": "node scripts/copy-wasm.mjs && vite build",
+    "build:desktop": "node scripts/copy-wasm.mjs && echo 'Tauri build — configure in Phase 1 hardening' && exit 1",
+    "postinstall": "node scripts/copy-wasm.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:geometry": "vitest run src/tests/geometry",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "sql.js": "^1.13.0",
+    "uuid": "^14.0.1",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.12.3",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@types/uuid": "^10.0.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "@vitest/coverage-v8": "^4.1.9",
+    "eslint": "^10.5.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.3",
+    "globals": "^17.6.0",
+    "jsdom": "^29.1.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.61.1",
+    "vite": "^8.0.12",
+    "vitest": "^4.1.9"
+  }
+}

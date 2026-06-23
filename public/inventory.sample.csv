@@ -1,0 +1,7 @@
+# TopazNEST sheet inventory — edit and re-import to sync. serial_number is the unique key.
+# status: available | reserved | consumed | scrap
+# parent_serial_number links a remnant back to the sheet it was cut from
+serial_number,type,material,thickness_mm,width_mm,height_mm,status,parent_serial_number,notes
+MS-2-F-001,fresh,MS,2,2500,6500,available,,Full bed mild steel 2 mm
+MS-2-F-002,fresh,MS,2,1250,2500,available,,Half sheet mild steel 2 mm
+SS-1-F-001,fresh,SS,1,2500,6500,available,,Full bed stainless 1 mm

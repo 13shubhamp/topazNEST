@@ -20,6 +20,12 @@ import { listInventoryMaterialSpecs } from '../jobs/inventoryMaterialSpecs'
 import { getCuttingInstance } from '../../services/db/repositories/instances'
 import { groupPartsByMaterial } from '../jobs/materialGrouping'
 import { HelpTip } from '../../components/HelpTip'
+import { AddShapeDialog } from './AddShapeDialog'
+import {
+  buildPrimitiveShape,
+  primitiveShapeToSvg,
+  type PrimitiveShapeParams,
+} from './primitiveShapes'
 
 interface PartUploadPanelProps {
   db: DbHandle
@@ -27,6 +33,10 @@ interface PartUploadPanelProps {
   inventoryVersion: number
   onMaterialChange?: () => void
 }
+
+type PendingBatch =
+  | { kind: 'files'; files: PickedPartFile[] }
+  | { kind: 'shape'; params: PrimitiveShapeParams }
 
 export function PartUploadPanel({
   db,
@@ -36,8 +46,9 @@ export function PartUploadPanel({
 }: PartUploadPanelProps) {
   const [status, setStatus] = useState<string>('')
   const [warnings, setWarnings] = useState<string[]>([])
-  const [pendingFiles, setPendingFiles] = useState<PickedPartFile[]>([])
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const [pendingBatch, setPendingBatch] = useState<PendingBatch | null>(null)
+  const [materialDialogOpen, setMaterialDialogOpen] = useState(false)
+  const [shapeDialogOpen, setShapeDialogOpen] = useState(false)
 
   const addParts = useNestEditorStore((s) => s.addParts)
   const removePart = useNestEditorStore((s) => s.removePart)
@@ -138,6 +149,41 @@ export function PartUploadPanel({
     setStatus(errors.length > 0 ? `${summary} (${errors.length} failed)` : summary)
   }
 
+  const processShape = (params: PrimitiveShapeParams, spec: SheetMaterialSpec) => {
+    const built = buildPrimitiveShape(params)
+    const svg = primitiveShapeToSvg(built)
+    const bytes = new TextEncoder().encode(svg)
+    const filename = `${built.kind}-${built.label.replace(/\s+/g, '-').toLowerCase()}.svg`
+
+    const sourceFileId = saveSourceFile(db, instanceId, filename, bytes, [])
+    const partId = savePart(
+      db,
+      sourceFileId,
+      instanceId,
+      built.label,
+      JSON.stringify(built.geometry),
+      1,
+      'cut',
+    )
+
+    const part: ParsedPart = {
+      id: partId,
+      label: built.label,
+      geometry: built.geometry,
+      layer: 'cut',
+      areaMm2: built.areaMm2,
+      material: spec.material,
+      thicknessMm: spec.thicknessMm,
+    }
+
+    addParts([part])
+    persistDb(db)
+    onMaterialChange?.()
+    setStatus(
+      `Added ${built.label} for ${formatMaterialSpec(spec.material, spec.thicknessMm)}`,
+    )
+  }
+
   const handleUpload = async () => {
     setStatus('Opening file picker…')
     const picked = await pickPartFilesWeb()
@@ -145,22 +191,50 @@ export function PartUploadPanel({
       setStatus('Upload cancelled')
       return
     }
-    setPendingFiles(picked)
-    setDialogOpen(true)
+    setPendingBatch({ kind: 'files', files: picked })
+    setMaterialDialogOpen(true)
   }
 
-  const handleDialogConfirm = async (spec: SheetMaterialSpec) => {
-    setDialogOpen(false)
-    const files = pendingFiles
-    setPendingFiles([])
-    await processFiles(files, spec)
+  const handleAddShape = () => {
+    setShapeDialogOpen(true)
   }
 
-  const handleDialogCancel = () => {
-    setDialogOpen(false)
-    setPendingFiles([])
-    setStatus('Upload cancelled')
+  const handleShapeConfirm = (params: PrimitiveShapeParams) => {
+    setShapeDialogOpen(false)
+    setPendingBatch({ kind: 'shape', params })
+    setMaterialDialogOpen(true)
   }
+
+  const handleShapeCancel = () => {
+    setShapeDialogOpen(false)
+    setStatus('Shape cancelled')
+  }
+
+  const handleMaterialConfirm = async (spec: SheetMaterialSpec) => {
+    setMaterialDialogOpen(false)
+    const batch = pendingBatch
+    setPendingBatch(null)
+    if (!batch) return
+
+    if (batch.kind === 'files') {
+      await processFiles(batch.files, spec)
+    } else {
+      processShape(batch.params, spec)
+    }
+  }
+
+  const handleMaterialCancel = () => {
+    setMaterialDialogOpen(false)
+    setPendingBatch(null)
+    setStatus('Cancelled')
+  }
+
+  const materialSubtitle =
+    pendingBatch?.kind === 'shape'
+      ? `Shape: ${buildPrimitiveShape(pendingBatch.params).label} — match inventory stock.`
+      : undefined
+
+  const materialFileCount = pendingBatch?.kind === 'files' ? pendingBatch.files.length : 1
 
   const materialGroups = groupPartsByMaterial(parts)
 
@@ -168,11 +242,16 @@ export function PartUploadPanel({
     <section className="panel upload-panel">
       <h2 className="panel-title-with-tip">
         Part upload
-        <HelpTip text="Each upload batch is tagged with sheet material from inventory. Mixed materials nest on separate sheets when you run nest." />
+        <HelpTip text="Upload SVG/DXF files or draw basic shapes. Each batch is tagged with sheet material from inventory. Mixed materials nest on separate sheets when you run nest." />
       </h2>
-      <button type="button" className="btn btn-primary btn-large" onClick={handleUpload}>
-        Add SVG or DXF files
-      </button>
+      <div className="btn-row upload-actions">
+        <button type="button" className="btn btn-primary btn-large" onClick={handleUpload}>
+          Add SVG or DXF
+        </button>
+        <button type="button" className="btn btn-secondary btn-large" onClick={handleAddShape}>
+          Add shape
+        </button>
+      </div>
       {status && <p className="status-text">{status}</p>}
       {warnings.length > 0 && (
         <ul className="warnings-list">
@@ -213,13 +292,20 @@ export function PartUploadPanel({
         </div>
       )}
 
+      <AddShapeDialog
+        open={shapeDialogOpen}
+        onConfirm={handleShapeConfirm}
+        onCancel={handleShapeCancel}
+      />
+
       <MaterialThicknessDialog
-        open={dialogOpen}
-        fileCount={pendingFiles.length}
+        open={materialDialogOpen}
+        fileCount={materialFileCount}
+        subtitle={materialSubtitle}
         specs={inventorySpecs}
         initialSpec={currentSpec}
-        onConfirm={handleDialogConfirm}
-        onCancel={handleDialogCancel}
+        onConfirm={handleMaterialConfirm}
+        onCancel={handleMaterialCancel}
       />
     </section>
   )

@@ -375,6 +375,57 @@ body {
   color: #888;
 }
 
+.dialog-error {
+  color: #ffb400;
+}
+
+.upload-actions {
+  flex-wrap: wrap;
+}
+
+.upload-actions .btn-large {
+  flex: 1;
+  min-width: 140px;
+}
+
+.shape-type-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.shape-type-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  height: auto;
+  padding: 10px 12px;
+}
+
+.shape-type-label {
+  font-weight: 600;
+  color: #eee;
+}
+
+.shape-type-hint {
+  font-size: 0.8rem;
+  color: #888;
+  font-weight: 400;
+}
+
+.field input[type='number'] {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #444;
+  background: #1a1a2e;
+  color: #eee;
+  font-size: 1rem;
+  min-height: 44px;
+}
+
 .checkbox-field {
   flex-direction: row;
   align-items: flex-start;

@@ -4,6 +4,7 @@ import type { SheetMaterialSpec } from './materialSpecs'
 interface MaterialThicknessDialogProps {
   open: boolean
   fileCount: number
+  subtitle?: string
   specs: SheetMaterialSpec[]
   initialSpec: SheetMaterialSpec
   onConfirm: (spec: SheetMaterialSpec) => void
@@ -13,6 +14,7 @@ interface MaterialThicknessDialogProps {
 export function MaterialThicknessDialog({
   open,
   fileCount,
+  subtitle,
   specs,
   initialSpec,
   onConfirm,
@@ -63,7 +65,8 @@ export function MaterialThicknessDialog({
       >
         <h2 id="material-dialog-title">Sheet type</h2>
         <p className="dialog-subtitle">
-          {fileCount} file{fileCount === 1 ? '' : 's'} — match inventory stock.
+          {subtitle ??
+            `${fileCount} file${fileCount === 1 ? '' : 's'} — match inventory stock.`}
         </p>
 
         {specs.length === 0 ? (
